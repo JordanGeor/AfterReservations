@@ -1,0 +1,52 @@
+# Firebase private keys
+secrets/
+*.json
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# IDE
+.vscode/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Environment variables and credentials
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+*.keystore
+*.jks
+
+# Logs and temporary files
+*.log
+*.tmp
+*.bak
+
+# Local backups and test data
+*backup*
+*.db
+*.sqlite
+*.sqlite3
+
+# Android build artifacts
+.buildozer/
+bin/
+.gradle/
+
+# Server-side code and legacy files
+/backend/
+/legacy/
+
+# Local development and test scripts
+/test_*.py
+# Legacy Firebase client code
+services/firebase_service.py
+services/settings_service.py
