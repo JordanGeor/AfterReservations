@@ -6,7 +6,7 @@ package.name = afterreservations
 package.domain = org.afterreservations
 
 source.dir = .
-source.include_exts = py,png,jpg,jpeg,kv,atlas,ttf,otf
+source.include_exts = py,png,jpg,jpeg,kv,atlas,ttf,otf,xml
 source.exclude_dirs = .git,.github,.venv,venv,backend,legacy,secrets,tests,__pycache__,.buildozer,bin
 
 version = 0.1.0
@@ -23,7 +23,7 @@ android.archs = arm64-v8a
 android.accept_sdk_license = True
 
 # Μόνο για δοκιμές HTTP στο τοπικό δίκτυο
-android.extra_manifest_application_arguments = android:usesCleartextTraffic="true"
+android.extra_manifest_application_arguments = android_manifest_args.xml
 
 [buildozer]
 
