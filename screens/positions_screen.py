@@ -74,8 +74,19 @@ class PositionsScreen(Screen):
         self.add_widget(main_layout)
 
     def on_pre_enter(self, *args):
-        PositionService.load_positions()
-        self.refresh_positions()
+        api = self.manager.api_client
+
+        if api is None:
+            self.show_message("ΔΕΝ ΥΠΑΡΧΕΙ ΣΥΝΔΕΣΗ ΜΕ ΤΟ API")
+            return
+
+        try:
+            PositionService.load_positions_from_api(api)
+            self.refresh_positions()
+        except Exception as error:
+            self.show_message(
+                f"ΑΠΟΤΥΧΙΑ ΦΟΡΤΩΣΗΣ ΠΟΣΤΩΝ:\n{error}"
+            )
 
     def refresh_positions(self):
 
