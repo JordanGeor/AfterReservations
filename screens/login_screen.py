@@ -4,7 +4,7 @@ from threading import Thread
 from pathlib import Path
 
 from kivy.metrics import dp
-from kivy.graphics import Color, Rectangle
+from kivy.graphics import Color, Rectangle, RoundedRectangle
 from kivy.uix.image import Image
 from kivy.uix.anchorlayout import AnchorLayout
 from kivy.clock import Clock
@@ -113,6 +113,11 @@ class LoginScreen(Screen):
                     color=(1, 1, 1, 1)
                 )
 
+                self._round_button(
+                    button,
+                    (0.16, 0.16, 0.16, 1)
+                )
+
                 button.key_value = value
 
                 if value == "DEL":
@@ -157,6 +162,11 @@ class LoginScreen(Screen):
             color=(0.05, 0.05, 0.05, 1)
         )
 
+        self._round_button(
+            self.login_button,
+            (0.88, 0.88, 0.88, 1)
+        )
+
         self.login_button.bind(on_press=self.login)
         main_layout.add_widget(self.login_button)
 
@@ -170,6 +180,29 @@ class LoginScreen(Screen):
         main_layout.add_widget(self.message_label)
 
         self.add_widget(main_layout)
+
+    @staticmethod
+    def _round_button(button, fill):
+        button.background_normal = ""
+        button.background_down = ""
+        button.background_color = (0, 0, 0, 0)
+
+        with button.canvas.before:
+            Color(*fill)
+            shape = RoundedRectangle(
+                pos=button.pos,
+                size=button.size,
+                radius=[dp(12)]
+            )
+
+        button.bind(
+            pos=lambda widget, value: setattr(
+                shape, "pos", value
+            ),
+            size=lambda widget, value: setattr(
+                shape, "size", value
+            )
+        )
 
     def _update_background(self, *args):
         self.background.pos = self.pos

@@ -1,13 +1,15 @@
 
 [app]
 
-title = AfterReservations
-package.name = afterreservations
+title = After
+package.name = after
 package.domain = org.afterreservations
 
 source.dir = .
 source.include_exts = py,png,jpg,jpeg,kv,atlas,ttf,otf,xml
+icon.filename = %(source.dir)s/assets/after.png
 source.exclude_dirs = .git,.github,.venv,venv,backend,legacy,secrets,tests,__pycache__,.buildozer,bin
+source.exclude_patterns = *_before_*.py,*_backup.py
 
 version = 0.1.0
 

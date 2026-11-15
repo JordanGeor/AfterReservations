@@ -201,6 +201,25 @@ class AdminScreen(Screen):
             background_color=(0.20, 0.13, 0.15, 1)
         )
 
+        logout_button.background_color = (0, 0, 0, 0)
+
+        with logout_button.canvas.before:
+            Color(0.20, 0.13, 0.15, 1)
+            logout_background = RoundedRectangle(
+                pos=logout_button.pos,
+                size=logout_button.size,
+                radius=[dp(12)]
+            )
+
+        logout_button.bind(
+            pos=lambda widget, value: setattr(
+                logout_background, "pos", value
+            ),
+            size=lambda widget, value: setattr(
+                logout_background, "size", value
+            )
+        )
+
         logout_anchor = AnchorLayout(
             anchor_x="center",
             anchor_y="center",

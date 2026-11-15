@@ -1,3 +1,6 @@
+from kivy.graphics import Color, Rectangle, RoundedRectangle
+from kivy.metrics import dp
+from kivy.uix.scrollview import ScrollView
 from kivy.uix.screenmanager import Screen
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.label import Label
@@ -20,124 +23,208 @@ class EditReservationScreen(Screen):
         super().__init__(**kwargs)
 
         self.return_screen = "reservations"
-
         self.reservation_service = ReservationService()
         self.reservation_id = None
+        self.is_saving = False
 
-        layout = BoxLayout(
-            orientation="vertical",
-            padding=30,
-            spacing=10
+        with self.canvas.before:
+            Color(0.035, 0.035, 0.035, 1)
+            self.background = Rectangle(pos=self.pos, size=self.size)
+
+        self.bind(
+            pos=self._update_background,
+            size=self._update_background
         )
+
+        main = BoxLayout(
+            orientation="vertical",
+            padding=[dp(16), dp(20), dp(16), dp(16)],
+            spacing=dp(12)
+        )
+
+        club = Label(
+            text="AFTER SUMMER CLUB",
+            font_size=dp(12),
+            color=(0.65, 0.65, 0.65, 1),
+            size_hint_y=None,
+            height=dp(24),
+            halign="left",
+            valign="middle"
+        )
+        club.bind(size=self._fit_label_text)
+        main.add_widget(club)
 
         title = Label(
             text="ΕΠΕΞΕΡΓΑΣΙΑ ΚΡΑΤΗΣΗΣ",
-            font_size=28,
+            font_size=dp(28),
+            bold=True,
+            color=(1, 1, 1, 1),
             size_hint_y=None,
-            height=60
+            height=dp(46),
+            halign="left",
+            valign="middle"
         )
+        title.bind(size=self._fit_label_text)
+        main.add_widget(title)
 
-        name_label = Label(
-            text="ΟΝΟΜΑ",
+        scroll = ScrollView(do_scroll_x=False, bar_width=dp(4))
+        fields = BoxLayout(
+            orientation="vertical",
+            spacing=dp(9),
             size_hint_y=None,
-            height=30
+            padding=[0, dp(4), 0, dp(14)]
         )
+        fields.bind(minimum_height=fields.setter("height"))
 
         self.name_input = UppercaseTextInput(
             multiline=False,
-            size_hint_y=None,
-            height=50
-        )
-
-        people_label = Label(
-            text="ΑΤΟΜΑ",
-            size_hint_y=None,
-            height=30
+            **self._input_style()
         )
 
         self.people_input = TextInput(
             multiline=False,
             input_filter="int",
-            size_hint_y=None,
-            height=50
-        )
-
-        position_label = Label(
-            text="ΠΟΣΤΟ",
-            size_hint_y=None,
-            height=30
+            input_type="number",
+            **self._input_style()
         )
 
         self.position_spinner = Spinner(
             text="ΕΠΙΛΕΞΕ ΠΟΣΤΟ",
             values=(),
-            size_hint_y=None,
-            height=50
-        )
-
-        
-        position_note_label = Label(
-            text="ΣΗΜΕΙΩΣΗ ΠΟΣΤΟΥ (ΠΡΟΑΙΡΕΤΙΚΟ)",
-            size_hint_y=None,
-            height=30
+            font_size=dp(16),
+            color=(1, 1, 1, 1),
+            background_normal="",
+            background_down="",
+            background_color=(0, 0, 0, 0)
         )
 
         self.position_note_input = UppercaseTextInput(
             hint_text="Π.Χ. 12 Ή ΔΙΠΛΑ ΣΤΗΝ ΠΙΣΤΑ",
             multiline=False,
-            size_hint_y=None,
-            height=50
+            **self._input_style()
         )
 
+        for label, widget in (
+            ("ΟΝΟΜΑ ΚΡΑΤΗΣΗΣ", self.name_input),
+            ("ΑΡΙΘΜΟΣ ΑΤΟΜΩΝ", self.people_input),
+            ("ΠΟΣΤΟ", self.position_spinner),
+            ("ΣΗΜΕΙΩΣΗ ΠΟΣΤΟΥ (ΠΡΟΑΙΡΕΤΙΚΟ)", self.position_note_input)
+        ):
+            heading = Label(
+                text=label,
+                font_size=dp(13),
+                color=(0.7, 0.7, 0.7, 1),
+                size_hint_y=None,
+                height=dp(28),
+                halign="left",
+                valign="middle"
+            )
+            heading.bind(size=self._fit_label_text)
+            fields.add_widget(heading)
+
+            container = BoxLayout(
+                orientation="vertical",
+                size_hint_y=None,
+                height=dp(52)
+            )
+            self._rounded_surface(container)
+
+            widget.size_hint_y = 1
+            widget.background_color = (0, 0, 0, 0)
+
+            container.add_widget(widget)
+            fields.add_widget(container)
+
+        scroll.add_widget(fields)
+        main.add_widget(scroll)
 
         self.message_label = Label(
             text="",
+            font_size=dp(13),
+            color=(0.85, 0.75, 0.6, 1),
             size_hint_y=None,
-            height=40
+            height=dp(42)
         )
+        main.add_widget(self.message_label)
 
-        self.save_button = Button(
-            text="ΑΠΟΘΗΚΕΥΣΗ ΑΛΛΑΓΩΝ",
+        self.save_button = self._make_button(
+            "ΑΠΟΘΗΚΕΥΣΗ ΑΛΛΑΓΩΝ",
+            (0.24, 0.24, 0.27, 1)
+        )
+        self.save_button.bind(on_press=self.save_changes)
+        main.add_widget(self.save_button)
+
+        back_button = self._make_button(
+            "ΠΙΣΩ",
+            (0.17, 0.17, 0.19, 1)
+        )
+        back_button.bind(on_press=self.go_back)
+        main.add_widget(back_button)
+
+        self.add_widget(main)
+
+    @staticmethod
+    def _fit_label_text(label, size):
+        label.text_size = size
+
+    @staticmethod
+    def _input_style():
+        return dict(
             size_hint_y=None,
-            height=55
+            height=dp(52),
+            font_size=dp(16),
+            foreground_color=(1, 1, 1, 1),
+            hint_text_color=(0.62, 0.62, 0.64, 1),
+            background_normal="",
+            background_active="",
+            background_color=(0, 0, 0, 0),
+            cursor_color=(1, 1, 1, 1),
+            padding=[dp(14), dp(14), dp(14), dp(8)]
         )
 
-        self.save_button.bind(
-            on_press=self.save_changes
+    @staticmethod
+    def _rounded_surface(widget):
+        with widget.canvas.before:
+            Color(0.16, 0.16, 0.18, 1)
+            bg = RoundedRectangle(
+                pos=widget.pos,
+                size=widget.size,
+                radius=[dp(12)]
+            )
+        widget.bind(
+            pos=lambda w, v: setattr(bg, "pos", v),
+            size=lambda w, v: setattr(bg, "size", v)
         )
 
-        self.is_saving = False
-
-        back_button = Button(
-            text="ΠΙΣΩ",
+    @staticmethod
+    def _make_button(text, fill):
+        button = Button(
+            text=text,
+            font_size=dp(16),
+            bold=True,
+            color=(1, 1, 1, 1),
             size_hint_y=None,
-            height=55
+            height=dp(54),
+            background_normal="",
+            background_down="",
+            background_color=(0, 0, 0, 0)
         )
-
-        back_button.bind(
-            on_press=self.go_back
+        with button.canvas.before:
+            Color(*fill)
+            bg = RoundedRectangle(
+                pos=button.pos,
+                size=button.size,
+                radius=[dp(12)]
+            )
+        button.bind(
+            pos=lambda w, v: setattr(bg, "pos", v),
+            size=lambda w, v: setattr(bg, "size", v)
         )
+        return button
 
-        layout.add_widget(title)
-
-        layout.add_widget(name_label)
-        layout.add_widget(self.name_input)
-
-        layout.add_widget(people_label)
-        layout.add_widget(self.people_input)
-
-        layout.add_widget(position_label)
-        layout.add_widget(self.position_spinner)
-
-        layout.add_widget(position_note_label)
-        layout.add_widget(self.position_note_input)
-
-        layout.add_widget(self.message_label)
-
-        layout.add_widget(self.save_button)
-        layout.add_widget(back_button)
-
-        self.add_widget(layout)
+    def _update_background(self, *args):
+        self.background.pos = self.pos
+        self.background.size = self.size
 
     def load_positions(self):
 

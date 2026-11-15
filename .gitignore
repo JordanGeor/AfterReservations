@@ -50,3 +50,12 @@ bin/
 # Legacy Firebase client code
 services/firebase_service.py
 services/settings_service.py
+
+# Generated development backups
+*_before_*.py
+*_backup.py
+buildozer_before_*.spec
+pec
+
+# Temporary files
+*.diff

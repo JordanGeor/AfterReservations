@@ -7,17 +7,57 @@ from kivy.uix.screenmanager import Screen
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.label import Label
 from kivy.uix.button import Button
+from kivy.uix.image import Image
+
 from kivy.uix.scrollview import ScrollView
 from kivy.uix.popup import Popup
-from kivy.uix.spinner import Spinner
+from kivy.uix.spinner import Spinner, SpinnerOption
+from kivy.graphics import Color, Rectangle, RoundedRectangle
+from kivy.metrics import dp
+
 
 from services.history_service import HistoryService
+
+
+class RoundedHistoryOption(SpinnerOption):
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+        self.background_normal = ""
+        self.background_down = ""
+        self.background_color = (0, 0, 0, 0)
+        self.color = (1, 1, 1, 1)
+
+        with self.canvas.before:
+            Color(0.17, 0.17, 0.19, 1)
+            self.rounded_bg = RoundedRectangle(
+                pos=self.pos,
+                size=self.size,
+                radius=[dp(12)]
+            )
+
+        self.bind(
+            pos=self._update_bg,
+            size=self._update_bg
+        )
+
+    def _update_bg(self, *args):
+        self.rounded_bg.pos = self.pos
+        self.rounded_bg.size = self.size
 
 
 class HistoryScreen(Screen):
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
+
+        with self.canvas.before:
+            Color(0.035, 0.035, 0.035, 1)
+            self.bg_rect = Rectangle(pos=self.pos, size=self.size)
+
+        self.bind(
+            pos=self._update_background,
+            size=self._update_background
+        )
 
         self.is_saving_retention = False
         self.is_loading_retention = False
@@ -41,13 +81,34 @@ class HistoryScreen(Screen):
         )
 
         self.settings_button = Button(
-            text="ΡΥΘΜΙΣΕΙΣ",
+            text="",
             size_hint_x=None,
-            width=130
+            width=dp(60),
+            background_normal="",
+            background_color=(0, 0, 0, 0),
+            color=(1, 1, 1, 1),
+            bold=True
         )
 
         self.settings_button.bind(
             on_press=self.open_settings
+        )
+
+        settings_icon = Image(
+            source="assets/icons/settings.png",
+            size_hint=(None, None),
+            size=(dp(26), dp(26)),
+            pos_hint={"center_x": 0.5, "center_y": 0.5}
+        )
+
+        self.settings_button.add_widget(settings_icon)
+
+        def update_settings_icon(*args):
+            settings_icon.center = self.settings_button.center
+
+        self.settings_button.bind(
+            pos=update_settings_icon,
+            size=update_settings_icon
         )
 
         header.add_widget(title)
@@ -84,7 +145,11 @@ class HistoryScreen(Screen):
             text="ΠΙΣΩ",
             font_size=17,
             size_hint_y=None,
-            height=55
+            height=55,
+            background_normal="",
+            background_color=(0, 0, 0, 0),
+            color=(1, 1, 1, 1),
+            bold=True
         )
 
         back_button.bind(
@@ -98,9 +163,29 @@ class HistoryScreen(Screen):
         main_layout.add_widget(self.scroll)
         main_layout.add_widget(back_button)
 
+        for button in (self.settings_button, back_button):
+            with button.canvas.before:
+                Color(0.17, 0.17, 0.19, 1)
+                rect = RoundedRectangle(
+                    pos=button.pos,
+                    size=button.size,
+                    radius=[dp(12)]
+                )
+
+            button.bind(
+                pos=lambda instance, value, r=rect:
+                    setattr(r, "pos", value),
+                size=lambda instance, value, r=rect:
+                    setattr(r, "size", value)
+            )
+
         self.add_widget(main_layout)
 
     
+    def _update_background(self, *args):
+        self.bg_rect.pos = self.pos
+        self.bg_rect.size = self.size
+
     def on_pre_enter(self, *args):
 
         # Δεν εκτελούμε διαγραφή ιστορικού.
@@ -262,8 +347,27 @@ class HistoryScreen(Screen):
                     f" • CHECK {total_checked}"
                 ),
                 size_hint_y=None,
-                height=75,
-                font_size=15
+                height=dp(85),
+                font_size=15,
+                bold=True,
+                color=(1, 1, 1, 1),
+                background_normal="",
+                background_color=(0, 0, 0, 0)
+            )
+
+            with night_button.canvas.before:
+                Color(0.14, 0.14, 0.16, 1)
+                night_bg = RoundedRectangle(
+                    pos=night_button.pos,
+                    size=night_button.size,
+                    radius=[dp(12)]
+                )
+
+            night_button.bind(
+                pos=lambda instance, value, r=night_bg:
+                    setattr(r, "pos", value),
+                size=lambda instance, value, r=night_bg:
+                    setattr(r, "size", value)
             )
 
             night_button.bind(
@@ -306,15 +410,32 @@ class HistoryScreen(Screen):
 
         layout = BoxLayout(
             orientation="vertical",
-            padding=20,
-            spacing=15
+            padding=dp(20),
+            spacing=dp(15)
+        )
+
+        with layout.canvas.before:
+            Color(0.10, 0.10, 0.12, 1)
+            layout_bg = RoundedRectangle(
+                pos=layout.pos,
+                size=layout.size,
+                radius=[dp(12)]
+            )
+
+        layout.bind(
+            pos=lambda instance, value:
+                setattr(layout_bg, "pos", value),
+            size=lambda instance, value:
+                setattr(layout_bg, "size", value)
         )
 
         info_label = Label(
             text="ΔΙΑΤΗΡΗΣΗ ΙΣΤΟΡΙΚΟΥ",
             font_size=18,
+            bold=True,
+            color=(1, 1, 1, 1),
             size_hint_y=None,
-            height=45
+            height=dp(45)
         )
 
         retention_spinner = Spinner(
@@ -326,20 +447,67 @@ class HistoryScreen(Screen):
                 "1 ΜΗΝΑΣ"
             ),
             size_hint_y=None,
-            height=55
+            height=dp(55),
+            background_normal="",
+            background_down="",
+            background_color=(0.17, 0.17, 0.19, 1),
+            color=(1, 1, 1, 1),
+            bold=True,
+            option_cls=RoundedHistoryOption
+        )
+
+        retention_spinner.background_color = (0, 0, 0, 0)
+
+        with retention_spinner.canvas.before:
+            Color(0.17, 0.17, 0.19, 1)
+            spinner_bg = RoundedRectangle(
+                pos=retention_spinner.pos,
+                size=retention_spinner.size,
+                radius=[dp(12)]
+            )
+
+        retention_spinner.bind(
+            pos=lambda instance, value:
+                setattr(spinner_bg, "pos", value),
+            size=lambda instance, value:
+                setattr(spinner_bg, "size", value)
         )
 
         save_button = Button(
             text="ΑΠΟΘΗΚΕΥΣΗ",
             size_hint_y=None,
-            height=55
+            height=dp(55),
+            bold=True,
+            color=(1, 1, 1, 1),
+            background_normal="",
+            background_color=(0, 0, 0, 0)
         )
 
         cancel_button = Button(
             text="ΑΚΥΡΩΣΗ",
             size_hint_y=None,
-            height=55
+            height=dp(55),
+            bold=True,
+            color=(1, 1, 1, 1),
+            background_normal="",
+            background_color=(0, 0, 0, 0)
         )
+
+        for button in (save_button, cancel_button):
+            with button.canvas.before:
+                Color(0.17, 0.17, 0.19, 1)
+                button_bg = RoundedRectangle(
+                    pos=button.pos,
+                    size=button.size,
+                    radius=[dp(12)]
+                )
+
+            button.bind(
+                pos=lambda instance, value, r=button_bg:
+                    setattr(r, "pos", value),
+                size=lambda instance, value, r=button_bg:
+                    setattr(r, "size", value)
+            )
 
         layout.add_widget(info_label)
         layout.add_widget(retention_spinner)
@@ -349,13 +517,29 @@ class HistoryScreen(Screen):
         popup = Popup(
             title="ΡΥΘΜΙΣΕΙΣ ΙΣΤΟΡΙΚΟΥ",
             content=layout,
-            size_hint=(0.85, 0.55),
-            auto_dismiss=False
+            size_hint=(0.85, 0.65),
+            auto_dismiss=False,
+            background="",
+            background_color=(0, 0, 0, 0),
+            title_color=(1, 1, 1, 1)
         )
 
-        cancel_button.bind(
-            on_press=popup.dismiss
+        with popup.canvas.before:
+            Color(0.10, 0.10, 0.12, 1)
+            popup_bg = RoundedRectangle(
+                pos=popup.pos,
+                size=popup.size,
+                radius=[dp(16)]
+            )
+
+        popup.bind(
+            pos=lambda instance, value:
+                setattr(popup_bg, "pos", value),
+            size=lambda instance, value:
+                setattr(popup_bg, "size", value)
         )
+
+        cancel_button.bind(on_press=popup.dismiss)
 
         save_button.bind(
             on_press=lambda button:
@@ -368,7 +552,6 @@ class HistoryScreen(Screen):
 
         popup.open()
 
-    
     def save_retention(self, option, popup, save_button):
 
         if self.is_saving_retention:

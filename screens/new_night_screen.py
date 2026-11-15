@@ -4,6 +4,8 @@ from services.api_client import APIError
 from models.night import Night
 from datetime import date
 
+from kivy.metrics import dp
+from kivy.graphics import Color, Rectangle, RoundedRectangle
 from kivy.uix.screenmanager import Screen
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.label import Label
@@ -22,60 +24,121 @@ class NewNightScreen(Screen):
         self.selected_date = date.today()
         self.is_creating = False
 
+        with self.canvas.before:
+            Color(0.035, 0.035, 0.035, 1)
+            self.background = Rectangle(
+                pos=self.pos,
+                size=self.size
+            )
+
+        self.bind(
+            pos=self._update_background,
+            size=self._update_background
+        )
+
         layout = BoxLayout(
             orientation="vertical",
-            padding=40,
-            spacing=15
+            padding=[dp(20), dp(24), dp(20), dp(20)],
+            spacing=dp(14)
         )
 
         title = Label(
             text="ΝΕΑ ΒΡΑΔΙΑ",
-            font_size=30,
+            font_size=dp(28),
+            bold=True,
+            color=(1, 1, 1, 1),
             size_hint_y=None,
-            height=70
+            height=dp(60)
         )
         layout.add_widget(title)
 
-        self.date_button = Button(
-            text="",
-            size_hint_y=None,
-            height=60
+        layout.add_widget(
+            Label(
+                text="ΕΠΙΛΟΓΗ ΗΜΕΡΟΜΗΝΙΑΣ",
+                font_size=dp(14),
+                color=(0.7, 0.7, 0.7, 1),
+                size_hint_y=None,
+                height=dp(32)
+            )
         )
-        self.date_button.bind(
-            on_press=self.open_calendar
+
+        self.date_button = self._make_button(
+            "",
+            (0.16, 0.16, 0.18, 1)
         )
+        self.date_button.bind(on_press=self.open_calendar)
         layout.add_widget(self.date_button)
 
-
-        self.create_button = Button(
-            text="ΔΗΜΙΟΥΡΓΙΑ ΒΡΑΔΙΑΣ",
-            size_hint_y=None,
-            height=65
+        layout.add_widget(
+            Label(size_hint_y=1)
         )
-        self.create_button.bind(    
-            on_press=self.create_night
-        )
-        layout.add_widget(self.create_button)
 
         self.message_label = Label(
             text="",
+            font_size=dp(14),
+            color=(1, 0.55, 0.55, 1),
             size_hint_y=None,
-            height=50
+            height=dp(55),
+            halign="center",
+            valign="middle"
+        )
+        self.message_label.bind(
+            size=lambda widget, size:
+            setattr(widget, "text_size", size)
         )
         layout.add_widget(self.message_label)
 
-        back_button = Button(
-            text="ΠΙΣΩ",
-            size_hint_y=None,
-            height=55
+        self.create_button = self._make_button(
+            "ΔΗΜΙΟΥΡΓΙΑ ΒΡΑΔΙΑΣ",
+            (0.24, 0.24, 0.27, 1)
         )
-        back_button.bind(
-            on_press=self.go_back
+        self.create_button.bind(on_press=self.create_night)
+        layout.add_widget(self.create_button)
+
+        back_button = self._make_button(
+            "ΠΙΣΩ",
+            (0.17, 0.17, 0.19, 1)
         )
+        back_button.bind(on_press=self.go_back)
         layout.add_widget(back_button)
 
         self.add_widget(layout)
         self.update_date_button()
+
+    @staticmethod
+    def _make_button(text, fill):
+        button = Button(
+            text=text,
+            font_size=dp(16),
+            bold=True,
+            color=(1, 1, 1, 1),
+            size_hint_y=None,
+            height=dp(56),
+            background_normal="",
+            background_down="",
+            background_color=(0, 0, 0, 0)
+        )
+
+        with button.canvas.before:
+            Color(*fill)
+            shape = RoundedRectangle(
+                pos=button.pos,
+                size=button.size,
+                radius=[dp(12)]
+            )
+
+        button.bind(
+            pos=lambda widget, value:
+            setattr(shape, "pos", value),
+            size=lambda widget, value:
+            setattr(shape, "size", value)
+        )
+
+        return button
+
+    def _update_background(self, *args):
+        self.background.pos = self.pos
+        self.background.size = self.size
 
     def on_pre_enter(self, *args):
         self.message_label.text = ""

@@ -1,7 +1,8 @@
-
 import calendar
 from datetime import date
 
+from kivy.metrics import dp
+from kivy.graphics import Color, RoundedRectangle
 from kivy.uix.popup import Popup
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.gridlayout import GridLayout
@@ -22,7 +23,30 @@ class CalendarPopup(Popup):
         super().__init__(**kwargs)
 
         self.title = "ΕΠΙΛΟΓΗ ΗΜΕΡΟΜΗΝΙΑΣ"
-        self.size_hint = (0.9, 0.75)
+        self.title_color = (1, 1, 1, 1)
+        self.title_size = dp(18)
+        self.separator_color = (0.35, 0.35, 0.38, 1)
+        self.background = ""
+        self.background_color = (0, 0, 0, 0)
+        self.size_hint = (0.94, 0.76)
+
+        # Rounded background for the entire popup.
+        with self.canvas.before:
+            Color(0.09, 0.09, 0.10, 1)
+            popup_background = RoundedRectangle(
+                pos=self.pos,
+                size=self.size,
+                radius=[dp(18)]
+            )
+
+        self.bind(
+            pos=lambda widget, value: setattr(
+                popup_background, "pos", value
+            ),
+            size=lambda widget, value: setattr(
+                popup_background, "size", value
+            )
+        )
         self.auto_dismiss = True
 
         self.on_date_selected = on_date_selected
@@ -33,26 +57,36 @@ class CalendarPopup(Popup):
 
         self.layout = BoxLayout(
             orientation="vertical",
-            padding=12,
-            spacing=10
+            padding=dp(12),
+            spacing=dp(12)
         )
 
         navigation = BoxLayout(
             size_hint_y=None,
-            height=55,
-            spacing=8
+            height=dp(48),
+            spacing=dp(8)
         )
 
-        previous_button = Button(text="<")
+        previous_button = self._make_button(
+            "<", (0.20, 0.20, 0.23, 1)
+        )
+        previous_button.size_hint_x = None
+        previous_button.width = dp(48)
         previous_button.bind(
             on_press=lambda instance: self.change_month(-1)
         )
 
         self.month_label = Label(
-            font_size=18
+            font_size=dp(16),
+            bold=True,
+            color=(1, 1, 1, 1)
         )
 
-        next_button = Button(text=">")
+        next_button = self._make_button(
+            ">", (0.20, 0.20, 0.23, 1)
+        )
+        next_button.size_hint_x = None
+        next_button.width = dp(48)
         next_button.bind(
             on_press=lambda instance: self.change_month(1)
         )
@@ -60,29 +94,58 @@ class CalendarPopup(Popup):
         navigation.add_widget(previous_button)
         navigation.add_widget(self.month_label)
         navigation.add_widget(next_button)
-
         self.layout.add_widget(navigation)
 
         self.days_grid = GridLayout(
             cols=7,
-            spacing=4
+            spacing=dp(4)
         )
-
         self.layout.add_widget(self.days_grid)
 
-        cancel_button = Button(
-            text="ΑΚΥΡΩΣΗ",
-            size_hint_y=None,
-            height=50
+        cancel_button = self._make_button(
+            "ΑΚΥΡΩΣΗ", (0.22, 0.16, 0.18, 1)
         )
+        cancel_button.size_hint_y = None
+        cancel_button.height = dp(50)
         cancel_button.bind(
             on_press=lambda instance: self.dismiss()
         )
-
         self.layout.add_widget(cancel_button)
-        self.content = self.layout
 
+        self.content = self.layout
         self.refresh_calendar()
+
+    @staticmethod
+    def _make_button(text, fill, disabled=False):
+        button = Button(
+            text=text,
+            font_size=dp(15),
+            bold=True,
+            color=(1, 1, 1, 1),
+            background_normal="",
+            background_down="",
+            background_disabled_normal="",
+            background_color=(0, 0, 0, 0),
+            disabled=disabled
+        )
+
+        with button.canvas.before:
+            Color(*fill)
+            shape = RoundedRectangle(
+                pos=button.pos,
+                size=button.size,
+                radius=[dp(9)]
+            )
+
+        button.bind(
+            pos=lambda widget, value: setattr(
+                shape, "pos", value
+            ),
+            size=lambda widget, value: setattr(
+                shape, "size", value
+            )
+        )
+        return button
 
     def change_month(self, offset):
         new_month = self.month + offset
@@ -113,7 +176,12 @@ class CalendarPopup(Popup):
 
         for weekday in ["Δ", "Τ", "Τ", "Π", "Π", "Σ", "Κ"]:
             self.days_grid.add_widget(
-                Label(text=weekday)
+                Label(
+                    text=weekday,
+                    font_size=dp(13),
+                    bold=True,
+                    color=(0.70, 0.70, 0.72, 1)
+                )
             )
 
         weeks = calendar.monthcalendar(
@@ -121,33 +189,33 @@ class CalendarPopup(Popup):
             self.month
         )
 
+        today = date.today()
+
         for week in weeks:
             for day in week:
                 if day == 0:
-                    self.days_grid.add_widget(
-                        Label(text="")
-                    )
+                    self.days_grid.add_widget(Label(text=""))
                     continue
 
-                
-                day_date = date(
-                    self.year,
-                    self.month,
-                    day
-                )
+                day_date = date(self.year, self.month, day)
+                is_past = day_date < today
+                is_today = day_date == today
 
-                is_past = day_date < date.today()
+                if is_past:
+                    fill = (0.13, 0.13, 0.14, 1)
+                elif is_today:
+                    fill = (0.35, 0.42, 0.55, 1)
+                else:
+                    fill = (0.20, 0.20, 0.23, 1)
 
-                day_button = Button(
-                    text=str(day),
+                day_button = self._make_button(
+                    str(day),
+                    fill,
                     disabled=is_past
                 )
 
                 if is_past:
-                    day_button.background_normal = ""
-                    day_button.background_disabled_normal = ""
-                    day_button.background_color = (0.3, 0.3, 0.3, 0.35)
-                    day_button.color = (0.6, 0.6, 0.6, 0.5)
+                    day_button.color = (0.48, 0.48, 0.50, 1)
                 else:
                     day_button.bind(
                         on_press=lambda instance, d=day:
@@ -156,15 +224,8 @@ class CalendarPopup(Popup):
 
                 self.days_grid.add_widget(day_button)
 
-
-    
-    
     def select_day(self, day):
-        selected = date(
-            self.year,
-            self.month,
-            day
-        )
+        selected = date(self.year, self.month, day)
 
         if selected < date.today():
             return

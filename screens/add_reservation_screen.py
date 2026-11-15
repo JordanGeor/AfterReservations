@@ -1,9 +1,12 @@
+from kivy.graphics import Color, Rectangle, RoundedRectangle
+from kivy.metrics import dp
+from kivy.uix.scrollview import ScrollView
 from kivy.uix.screenmanager import Screen
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.label import Label
 from kivy.uix.textinput import TextInput
 from kivy.uix.button import Button
-from kivy.uix.spinner import Spinner
+from kivy.uix.spinner import Spinner, SpinnerOption
 from kivy.uix.popup import Popup
 from threading import Thread
 from kivy.clock import Clock
@@ -14,131 +17,189 @@ from services.reservation_service import ReservationService
 from services.position_service import PositionService
 from services.capacity_service import CapacityService
 
+
+def rounded_surface(widget):
+    with widget.canvas.before:
+        Color(0.16, 0.16, 0.18, 1)
+        bg = RoundedRectangle(
+            pos=widget.pos,
+            size=widget.size,
+            radius=[dp(12)]
+        )
+    widget.bind(
+        pos=lambda w, v: setattr(bg, "pos", v),
+        size=lambda w, v: setattr(bg, "size", v)
+    )
+
+
+class RoundedSpinnerOption(SpinnerOption):
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+        self.background_normal = ""
+        self.background_down = ""
+        self.background_color = (0, 0, 0, 0)
+        self.color = (1, 1, 1, 1)
+        rounded_surface(self)
+
 class AddReservationScreen(Screen):
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
-
         self.return_screen = "staff"
-
         self.reservation_service = ReservationService()
+        self.is_saving = False
+        self.is_loading = False
+        self.load_generation = 0
 
-        layout = BoxLayout(
+        with self.canvas.before:
+            Color(0.035, 0.035, 0.035, 1)
+            self.background = Rectangle(pos=self.pos, size=self.size)
+        self.bind(pos=self._update_background, size=self._update_background)
+
+        main = BoxLayout(
             orientation="vertical",
-            padding=30,
-            spacing=10
+            padding=[dp(16), dp(20), dp(16), dp(16)],
+            spacing=dp(12),
         )
+        club = Label(
+            text="AFTER SUMMER CLUB", font_size=dp(12),
+            color=(0.65, 0.65, 0.65, 1),
+            size_hint_y=None, height=dp(24),
+            halign="left", valign="middle",
+        )
+        club.bind(size=self._fit_label_text)
+        main.add_widget(club)
 
         title = Label(
-            text="ΠΡΟΣΘΗΚΗ ΚΡΑΤΗΣΗΣ",
-            font_size=28,
-            size_hint_y=None,
-            height=60
+            text="ΠΡΟΣΘΗΚΗ ΚΡΑΤΗΣΗΣ", font_size=dp(28), bold=True,
+            color=(1, 1, 1, 1), size_hint_y=None, height=dp(46),
+            halign="left", valign="middle",
         )
+        title.bind(size=self._fit_label_text)
+        main.add_widget(title)
 
-        name_label = Label(
-            text="ΟΝΟΜΑ",
-            size_hint_y=None,
-            height=30
+        scroll = ScrollView(do_scroll_x=False, bar_width=dp(4))
+        fields = BoxLayout(
+            orientation="vertical", spacing=dp(9),
+            size_hint_y=None, padding=[0, dp(4), 0, dp(14)],
         )
+        fields.bind(minimum_height=fields.setter("height"))
 
         self.name_input = UppercaseTextInput(
-            multiline=False,
-            size_hint_y=None,
-            height=50
+            hint_text="ΠΛΗΚΤΡΟΛΟΓΗΣΕ ΟΝΟΜΑ", multiline=False,
+            **self._input_style(),
         )
-
-        people_label = Label(
-            text="ΑΤΟΜΑ",
-            size_hint_y=None,
-            height=30
-        )
-
         self.people_input = TextInput(
-            multiline=False,
-            input_filter="int",
-            size_hint_y=None,
-            height=50
+            hint_text="Π.Χ. 5", multiline=False,
+            input_filter="int", input_type="number",
+            **self._input_style(),
         )
-
-        position_label = Label(
-            text="ΠΟΣΤΟ",
-            size_hint_y=None,
-            height=30
-        )
-
         self.position_spinner = Spinner(
-            text="ΕΠΙΛΕΞΕ ΠΟΣΤΟ",
-            values=(),
-            size_hint_y=None,
-            height=50
+            text="ΕΠΙΛΕΞΕ ΠΟΣΤΟ", values=(),
+            option_cls=RoundedSpinnerOption,
+            font_size=dp(16), color=(1, 1, 1, 1),
+            size_hint_y=None, height=dp(52),
+            background_normal="", background_down="",
+            background_color=(0, 0, 0, 0),
         )
-
-        
-        position_note_label = Label(
-            text="ΣΗΜΕΙΩΣΗ ΠΟΣΤΟΥ (ΠΡΟΑΙΡΕΤΙΚΟ)",
-            size_hint_y=None,
-            height=30
-        )
-
         self.position_note_input = UppercaseTextInput(
-            hint_text="Π.Χ. 12 Ή ΔΙΠΛΑ ΣΤΗΝ ΠΙΣΤΑ",
-            multiline=False,
-            size_hint_y=None,
-            height=50
+            hint_text="Π.Χ. ΔΙΠΛΑ ΣΤΗΝ ΠΙΣΤΑ", multiline=False,
+            **self._input_style(),
         )
 
+        # Rounded backgrounds belong to containers, not TextInput canvases.
+        for label, widget in (
+            ("ΟΝΟΜΑ ΚΡΑΤΗΣΗΣ", self.name_input),
+            ("ΑΡΙΘΜΟΣ ΑΤΟΜΩΝ", self.people_input),
+            ("ΠΟΣΤΟ", self.position_spinner),
+            ("ΣΗΜΕΙΩΣΗ ΠΟΣΤΟΥ (ΠΡΟΑΙΡΕΤΙΚΟ)", self.position_note_input),
+        ):
+            heading = Label(
+                text=label,
+                font_size=dp(13),
+                color=(0.7, 0.7, 0.7, 1),
+                size_hint_y=None,
+                height=dp(28),
+                halign="left",
+                valign="middle",
+            )
+            heading.bind(size=self._fit_label_text)
+            fields.add_widget(heading)
+
+            container = BoxLayout(
+                orientation="vertical",
+                size_hint_y=None,
+                height=dp(52),
+            )
+            rounded_surface(container)
+
+            widget.size_hint_y = 1
+            widget.background_color = (0, 0, 0, 0)
+            container.add_widget(widget)
+            fields.add_widget(container)
+
+        scroll.add_widget(fields)
+        main.add_widget(scroll)
 
         self.message_label = Label(
-            text="",
-            size_hint_y=None,
-            height=40
+            text="", font_size=dp(13),
+            color=(0.85, 0.75, 0.6, 1),
+            size_hint_y=None, height=dp(42),
+            halign="center", valign="middle",
+        )
+        self.message_label.bind(size=self._fit_label_text)
+        main.add_widget(self.message_label)
+
+        self.save_button = self._make_button("ΑΠΟΘΗΚΕΥΣΗ", (0.24, 0.24, 0.27, 1))
+        self.save_button.bind(on_press=self.save_reservation)
+        main.add_widget(self.save_button)
+
+        back_button = self._make_button("ΠΙΣΩ", (0.17, 0.17, 0.19, 1))
+        back_button.bind(on_press=self.go_back)
+        main.add_widget(back_button)
+        self.add_widget(main)
+
+    @staticmethod
+    def _fit_label_text(label, size):
+        label.text_size = size
+
+    @staticmethod
+    def _input_style():
+        return dict(
+            size_hint_y=None, height=dp(52), font_size=dp(16),
+            foreground_color=(1, 1, 1, 1),
+            hint_text_color=(0.62, 0.62, 0.64, 1),
+            background_normal="",
+            background_active="",
+            background_color=(0.16, 0.16, 0.18, 1),
+            cursor_color=(1, 1, 1, 1),
+            padding=[dp(14), dp(14), dp(14), dp(8)],
         )
 
-        self.save_button = Button(
-            text="ΑΠΟΘΗΚΕΥΣΗ",
-            size_hint_y=None,
-            height=55
+    @staticmethod
+    def _make_button(text, fill):
+        button = Button(
+            text=text, font_size=dp(16), bold=True,
+            color=(1, 1, 1, 1),
+            size_hint_y=None, height=dp(54),
+            background_normal="", background_down="",
+            background_color=(0, 0, 0, 0),
         )
-
-        self.is_saving = False
-
-        self.save_button.bind(
-            on_press=self.save_reservation
+        with button.canvas.before:
+            Color(*fill)
+            background = RoundedRectangle(
+                pos=button.pos, size=button.size, radius=[dp(12)],
+            )
+        button.bind(
+            pos=lambda widget, value: setattr(background, "pos", value),
+            size=lambda widget, value: setattr(background, "size", value),
         )
+        return button
 
-        back_button = Button(
-            text="ΠΙΣΩ",
-            size_hint_y=None,
-            height=55
-        )
+    def _update_background(self, *args):
+        self.background.pos = self.pos
+        self.background.size = self.size
 
-        back_button.bind(
-            on_press=self.go_back
-        )
-
-        layout.add_widget(title)
-
-        layout.add_widget(name_label)
-        layout.add_widget(self.name_input)
-
-        layout.add_widget(people_label)
-        layout.add_widget(self.people_input)
-
-        layout.add_widget(position_label)
-        layout.add_widget(self.position_spinner)
-
-        layout.add_widget(position_note_label)
-        layout.add_widget(self.position_note_input)
-
-        layout.add_widget(self.message_label)
-
-        layout.add_widget(self.save_button)
-        layout.add_widget(back_button)
-
-        self.add_widget(layout)
-
-    
     def on_pre_enter(self, *args):
 
         self.name_input.text = ""
@@ -221,6 +282,9 @@ class AddReservationScreen(Screen):
 
     def save_reservation(self, instance):
 
+        if self.is_saving or self.save_button.disabled:
+            return
+
         name = self.name_input.text.strip()
         people_text = self.people_input.text.strip()
         position = self.position_spinner.text
@@ -238,13 +302,17 @@ class AddReservationScreen(Screen):
             )
             return
 
-        if position == "ΕΠΙΛΕΞΕ ΠΟΣΤΟ":
+        if position not in self.position_spinner.values:
             self.message_label.text = (
                 "ΕΠΙΛΕΞΕ ΠΟΣΤΟ"
             )
             return
 
-        people = int(people_text)
+        try:
+            people = int(people_text)
+        except ValueError:
+            self.message_label.text = "ΜΗ ΕΓΚΥΡΟΣ ΑΡΙΘΜΟΣ ΑΤΟΜΩΝ"
+            return
 
         if people <= 0:
             self.message_label.text = (
@@ -351,6 +419,11 @@ class AddReservationScreen(Screen):
                     message = "Η ΣΥΝΔΕΣΗ ΕΧΕΙ ΛΗΞΕΙ"
                 elif error.status_code == 403:
                     message = "ΔΕΝ ΕΧΕΤΕ ΔΙΚΑΙΩΜΑ ΠΡΟΣΘΗΚΗΣ"
+                elif error.status_code == 0:
+                    message = (
+                        "ΑΒΕΒΑΙΟ ΑΠΟΤΕΛΕΣΜΑ. "
+                        "ΕΛΕΓΞΕ ΤΙΣ ΚΡΑΤΗΣΕΙΣ ΠΡΙΝ ΞΑΝΑΔΟΚΙΜΑΣΕΙΣ"
+                    )
             else:
                 message = (
                     "ΑΒΕΒΑΙΟ ΑΠΟΤΕΛΕΣΜΑ. "
@@ -520,4 +593,6 @@ class AddReservationScreen(Screen):
 
 
     def go_back(self, instance):
+        if self.is_saving:
+            return
         self.manager.current = self.return_screen

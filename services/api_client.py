@@ -168,6 +168,26 @@ class APIClient:
     def get_positions(self):
         return self.request("GET", "/positions")
 
+    def create_position(self, name, capacity=0):
+        return self.request(
+            "POST",
+            "/positions",
+            {"name": name, "capacity": capacity}
+        )
+
+    def update_position(self, position_id, name, capacity):
+        return self.request(
+            "PUT",
+            f"/positions/{position_id}",
+            {"name": name, "capacity": capacity}
+        )
+
+    def delete_position(self, position_id):
+        return self.request(
+            "DELETE",
+            f"/positions/{position_id}"
+        )
+
 
     def update_settings(self, data):
         return self.request(

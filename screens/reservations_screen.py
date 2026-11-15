@@ -1,3 +1,6 @@
+from kivy.graphics import Color, RoundedRectangle
+from kivy.graphics import Color, Rectangle, RoundedRectangle
+from kivy.metrics import dp
 from kivy.uix.screenmanager import Screen
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.label import Label
@@ -29,67 +32,141 @@ class ReservationsScreen(Screen):
         self.is_refreshing = False
         self.refresh_interval = 5
 
+        # Unified dark theme
+        with self.canvas.before:
+            Color(0.035, 0.035, 0.035, 1)
+            self.background = Rectangle(pos=self.pos, size=self.size)
+        self.bind(pos=self._update_background, size=self._update_background)
+
         main_layout = BoxLayout(
             orientation="vertical",
-            padding=20,
-            spacing=10
+            padding=[dp(16), dp(20), dp(16), dp(16)],
+            spacing=dp(12)
         )
+
+        club_label = Label(
+            text="AFTER SUMMER CLUB",
+            font_size=dp(12),
+            color=(0.65, 0.65, 0.65, 1),
+            size_hint_y=None, height=dp(24),
+            halign="left", valign="middle"
+        )
+        club_label.bind(size=self._fit_label_text)
+        main_layout.add_widget(club_label)
 
         self.title_label = Label(
             text="ΚΡΑΤΗΣΕΙΣ",
-            font_size=28,
-            size_hint_y=None,
-            height=60
+            font_size=dp(28), bold=True,
+            color=(1, 1, 1, 1),
+            size_hint_y=None, height=dp(46),
+            halign="left", valign="middle"
         )
+        self.title_label.bind(size=self._fit_label_text)
         main_layout.add_widget(self.title_label)
 
         self.search_input = UppercaseTextInput(
             hint_text="ΑΝΑΖΗΤΗΣΗ ΟΝΟΜΑΤΟΣ",
             multiline=False,
+            size_hint_y=None, height=dp(52),
+            font_size=dp(16),
+            foreground_color=(1, 1, 1, 1),
+            hint_text_color=(0.62, 0.62, 0.64, 1),
+            background_normal="",
+            background_active="",
+            background_color=(0, 0, 0, 0),
+            cursor_color=(1, 1, 1, 1),
+            padding=[dp(14), dp(14), dp(14), dp(8)]
+        )
+        self.search_input.bind(text=self.on_search)
+
+        search_container = BoxLayout(
+            orientation="vertical",
             size_hint_y=None,
-            height=50
+            height=dp(52)
         )
-        self.search_input.bind(
-            text=self.on_search
+
+        with search_container.canvas.before:
+            Color(0.16, 0.16, 0.18, 1)
+            search_background = RoundedRectangle(
+                pos=search_container.pos,
+                size=search_container.size,
+                radius=[dp(12)]
+            )
+
+        search_container.bind(
+            pos=lambda widget, value: setattr(
+                search_background, "pos", value
+            ),
+            size=lambda widget, value: setattr(
+                search_background, "size", value
+            )
         )
-        main_layout.add_widget(self.search_input)
+
+        self.search_input.size_hint_y = 1
+        search_container.add_widget(self.search_input)
+        main_layout.add_widget(search_container)
 
         self.info_label = Label(
-            text="",
-            size_hint_y=None,
-            height=40
+            text="", font_size=dp(13),
+            color=(0.7, 0.7, 0.7, 1),
+            size_hint_y=None, height=dp(34),
+            halign="left", valign="middle"
         )
+        self.info_label.bind(size=self._fit_label_text)
         main_layout.add_widget(self.info_label)
 
-        scroll = ScrollView()
-
+        scroll = ScrollView(do_scroll_x=False, bar_width=dp(4))
         self.reservations_layout = BoxLayout(
             orientation="vertical",
-            spacing=8,
-            size_hint_y=None
+            spacing=dp(9),
+            size_hint_y=None,
+            padding=[0, dp(3), 0, dp(10)]
         )
         self.reservations_layout.bind(
-            minimum_height=
-            self.reservations_layout.setter("height")
+            minimum_height=self.reservations_layout.setter("height")
         )
-
         scroll.add_widget(self.reservations_layout)
         main_layout.add_widget(scroll)
 
         back_button = Button(
-            text="ΠΙΣΩ",
-            size_hint_y=None,
-            height=55
+            text="ΠΙΣΩ", font_size=dp(16), bold=True,
+            color=(1, 1, 1, 1),
+            size_hint_y=None, height=dp(54),
+            background_normal="", background_down="",
+            background_color=(0, 0, 0, 0)
+        )
+        with back_button.canvas.before:
+            Color(0.17, 0.17, 0.19, 1)
+            back_background = RoundedRectangle(
+                pos=back_button.pos, size=back_button.size,
+                radius=[dp(12)]
+            )
+        back_button.bind(
+            pos=lambda widget, value: setattr(back_background, "pos", value),
+            size=lambda widget, value: setattr(back_background, "size", value)
         )
         back_button.bind(on_press=self.go_back)
-
         main_layout.add_widget(back_button)
-
         self.add_widget(main_layout)
 
-    
+    @staticmethod
+    def _fit_label_text(label, size):
+        label.text_size = size
+
+    def _update_background(self, *args):
+        self.background.pos = self.pos
+        self.background.size = self.size
+
     def on_pre_enter(self, *args):
 
+        mode_titles = {
+            "view": "ΚΡΑΤΗΣΕΙΣ",
+            "edit": "ΕΠΕΞΕΡΓΑΣΙΑ ΚΡΑΤΗΣΕΩΝ",
+            "cancel": "ΑΚΥΡΩΣΗ ΚΡΑΤΗΣΕΩΝ",
+            "check": "CHECK ΚΡΑΤΗΣΕΩΝ",
+            "history": "ΙΣΤΟΡΙΚΟ ΚΡΑΤΗΣΕΩΝ"
+        }
+        self.title_label.text = mode_titles.get(self.mode, "ΚΡΑΤΗΣΕΙΣ")
         self.search_input.text = ""
 
         if self.mode != "history":
@@ -321,22 +398,36 @@ class ReservationsScreen(Screen):
 
             button = Button(
                 text=button_text,
+                font_size=dp(15),
+                bold=False,
+                color=(1, 1, 1, 1),
+                halign="left", valign="middle",
                 size_hint_y=None,
-                height=105 if position_note else 75
+                height=dp(116) if position_note else dp(90),
+                background_normal="", background_down="",
+                background_color=(0, 0, 0, 0)
             )
-
-
+            button.bind(
+                size=lambda widget, size: setattr(
+                    widget, "text_size", (max(0, size[0] - dp(30)), size[1])
+                )
+            )
+            with button.canvas.before:
+                Color(0.14, 0.14, 0.16, 1)
+                card_background = RoundedRectangle(
+                    pos=button.pos, size=button.size,
+                    radius=[dp(12)]
+                )
+            button.bind(
+                pos=lambda widget, value, bg=card_background: setattr(bg, "pos", value),
+                size=lambda widget, value, bg=card_background: setattr(bg, "size", value)
+            )
             button.bind(
                 on_press=lambda instance,
                 reservation_id=reservation.id:
-                self.reservation_pressed(
-                    reservation_id
-                )
+                self.reservation_pressed(reservation_id)
             )
-
-            self.reservations_layout.add_widget(
-                button
-            )
+            self.reservations_layout.add_widget(button)
 
     def reservation_pressed(self, reservation_id):
 

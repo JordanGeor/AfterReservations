@@ -166,7 +166,22 @@ class StaffScreen(Screen):
             size_hint_y=None,
             height=dp(55),
             background_normal="",
-            background_color=(0.20, 0.13, 0.15, 1)
+            background_color=(0, 0, 0, 0)
+        )
+
+        with logout_button.canvas.before:
+            Color(0.20, 0.13, 0.15, 1)
+            logout_bg = RoundedRectangle(
+                pos=logout_button.pos,
+                size=logout_button.size,
+                radius=[dp(12)]
+            )
+
+        logout_button.bind(
+            pos=lambda instance, value, r=logout_bg:
+                setattr(r, "pos", value),
+            size=lambda instance, value, r=logout_bg:
+                setattr(r, "size", value)
         )
 
         logout_anchor = AnchorLayout(
