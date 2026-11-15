@@ -191,7 +191,7 @@ class LoginScreen(Screen):
         self.update_pin_display()
 
     def update_pin_display(self):
-        self.pin_label.text = "● " * len(self.pin)
+        self.pin_label.text = "* " * len(self.pin)
 
     def login(self, instance):
         if self.is_logging_in:

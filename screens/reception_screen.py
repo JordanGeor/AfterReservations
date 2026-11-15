@@ -1,8 +1,18 @@
+
+from datetime import datetime
+from pathlib import Path
+
+from kivy.graphics import Color, Rectangle, RoundedRectangle
+from kivy.metrics import dp
 from kivy.uix.screenmanager import Screen
 from kivy.uix.boxlayout import BoxLayout
+from kivy.uix.gridlayout import GridLayout
+from kivy.uix.scrollview import ScrollView
+from kivy.uix.floatlayout import FloatLayout
+from kivy.uix.anchorlayout import AnchorLayout
 from kivy.uix.label import Label
 from kivy.uix.button import Button
-
+from kivy.uix.image import Image
 
 from services.reservation_service import ReservationService
 
@@ -14,95 +24,394 @@ class ReceptionScreen(Screen):
 
         self.reservation_service = ReservationService()
 
-        layout = BoxLayout(
+        # Μαύρο φόντο
+        with self.canvas.before:
+            Color(0.035, 0.035, 0.035, 1)
+            self.background = Rectangle(
+                pos=self.pos,
+                size=self.size
+            )
+
+        self.bind(
+            pos=self._update_background,
+            size=self._update_background
+        )
+
+        scroll = ScrollView(
+            do_scroll_x=False,
+            bar_width=dp(4)
+        )
+
+        self.main_layout = BoxLayout(
             orientation="vertical",
-            padding=30,
-            spacing=15
+            padding=[dp(16), dp(22), dp(16), dp(24)],
+            spacing=dp(14),
+            size_hint_y=None
+        )
+
+        self.main_layout.bind(
+            minimum_height=self.main_layout.setter("height")
+        )
+
+        # Κεφαλίδα
+        header = BoxLayout(
+            orientation="vertical",
+            spacing=dp(3),
+            size_hint_y=None,
+            height=dp(105)
+        )
+
+        club_label = Label(
+            text="AFTER SUMMER CLUB",
+            font_size=dp(12),
+            color=(0.65, 0.65, 0.65, 1),
+            size_hint_y=None,
+            height=dp(24),
+            halign="left",
+            valign="middle"
+        )
+
+        title = Label(
+            text="Διαχείριση",
+            font_size=dp(29),
+            bold=True,
+            color=(1, 1, 1, 1),
+            size_hint_y=None,
+            height=dp(44),
+            halign="left",
+            valign="middle"
         )
 
         self.user_label = Label(
             text="RECEPTION",
-            font_size=16,
+            font_size=dp(14),
+            color=(0.7, 0.7, 0.7, 1),
             size_hint_y=None,
-            height=35
+            height=dp(30),
+            halign="left",
+            valign="middle"
         )
 
-        title = Label(
-            text="AFTER",
-            font_size=36,
-            size_hint_y=None,
-            height=70
+        for label in (
+            club_label,
+            title,
+            self.user_label
+        ):
+            label.bind(
+                size=lambda instance, size:
+                    setattr(instance, "text_size", size)
+            )
+            header.add_widget(label)
+
+        self.main_layout.add_widget(header)
+
+        # Επιλεγμένη βραδιά
+        night_card = self.make_card(dp(95))
+
+        night_card.add_widget(
+            Label(
+                text="ΕΠΙΛΕΓΜΕΝΗ ΒΡΑΔΙΑ",
+                font_size=dp(13),
+                color=(0.7, 0.7, 0.7, 1)
+            )
         )
 
         self.night_label = Label(
-            text="ΤΡΕΧΟΥΣΑ ΒΡΑΔΙΑ",
-            font_size=18,
+            text="ΔΕΝ ΕΧΕΙ ΕΠΙΛΕΓΕΙ ΒΡΑΔΙΑ",
+            font_size=dp(17),
+            bold=True,
+            color=(1, 1, 1, 1)
+        )
+
+        night_card.add_widget(self.night_label)
+        self.main_layout.add_widget(night_card)
+
+        # Μετρητές
+        counters = GridLayout(
+            cols=3,
+            spacing=dp(8),
             size_hint_y=None,
-            height=45
+            height=dp(100)
         )
 
-        self.counter_label = Label(
-            text="",
-            font_size=17,
+        self.reservations_counter = self.make_counter(
+            counters, "ΚΡΑΤΗΣΕΙΣ"
+        )
+
+        self.people_counter = self.make_counter(
+            counters, "ΑΤΟΜΑ"
+        )
+
+        self.checked_counter = self.make_counter(
+            counters, "CHECK"
+        )
+
+        self.main_layout.add_widget(counters)
+
+        # Ενότητα Reception
+        self.add_section("ΥΠΟΔΟΧΗ")
+
+        actions = GridLayout(
+            cols=2,
+            spacing=dp(9),
             size_hint_y=None,
-            height=55
+            row_default_height=dp(90),
+            row_force_default=True
         )
 
-        select_night_button = Button(
-            text="ΕΠΙΛΟΓΗ ΒΡΑΔΙΑΣ",
-            font_size=18,
-            size_hint_y=None,
-            height=60
+        actions.bind(
+            minimum_height=actions.setter("height")
         )
 
-        select_night_button.bind(
-            on_press=self.select_night
+        self.add_action_button(
+            actions,
+            "ΕΠΙΛΟΓΗ ΒΡΑΔΙΑΣ",
+            "calendar-search",
+            self.select_night
         )
 
-        check_button = Button(
-            text="CHECK ΚΡΑΤΗΣΕΩΝ",
-            font_size=22,
-            size_hint_y=None,
-            height=80
+        self.add_action_button(
+            actions,
+            "CHECK ΚΡΑΤΗΣΕΩΝ",
+            "check-check",
+            self.open_reception_reservations
         )
 
-        check_button.bind(
-            on_press=self.open_reception_reservations
-        )
+        self.main_layout.add_widget(actions)
 
+        # Αποσύνδεση
         logout_button = Button(
-            text="ΑΠΟΣΥΝΔΕΣΗ",
+            text="",
             size_hint_y=None,
-            height=55
+            height=dp(55),
+            background_normal="",
+            background_color=(0.20, 0.13, 0.15, 1)
         )
+
+        logout_anchor = AnchorLayout(
+            anchor_x="center",
+            anchor_y="center",
+            size_hint=(None, None)
+        )
+
+        logout_content = BoxLayout(
+            orientation="horizontal",
+            spacing=dp(10),
+            size_hint=(None, None),
+            height=dp(30)
+        )
+
+        logout_icon = Image(
+            source=str(
+                Path(__file__).resolve().parent.parent
+                / "assets" / "icons" / "log-out.png"
+            ),
+            size_hint=(None, None),
+            size=(dp(24), dp(24)),
+            fit_mode="contain"
+        )
+
+        logout_text = Label(
+            text="ΑΠΟΣΥΝΔΕΣΗ",
+            font_size=dp(16),
+            bold=True,
+            color=(1, 0.75, 0.75, 1),
+            size_hint=(None, None),
+            height=dp(30)
+        )
+
+        logout_text.texture_update()
+        logout_text.width = logout_text.texture_size[0]
+
+        logout_content.width = (
+            logout_icon.width
+            + dp(10)
+            + logout_text.width
+        )
+
+        logout_content.add_widget(logout_icon)
+        logout_content.add_widget(logout_text)
+
+        logout_anchor.add_widget(logout_content)
+        logout_button.add_widget(logout_anchor)
+
+        def update_logout_layout(*args):
+            logout_anchor.pos = logout_button.pos
+            logout_anchor.size = logout_button.size
 
         logout_button.bind(
-            on_press=self.logout
+            pos=update_logout_layout,
+            size=update_logout_layout
         )
 
-        layout.add_widget(self.user_label)
-        layout.add_widget(title)
-        layout.add_widget(self.night_label)
-        layout.add_widget(self.counter_label)
+        update_logout_layout()
 
-        # Κενός χώρος ώστε το CHECK να είναι κεντρικό.
-        layout.add_widget(Label(text=""))
+        logout_button.bind(on_press=self.logout)
+        self.main_layout.add_widget(logout_button)
 
-        layout.add_widget(select_night_button)
+        scroll.add_widget(self.main_layout)
+        self.add_widget(scroll)
 
-        layout.add_widget(check_button)
+    def _update_background(self, *args):
+        self.background.pos = self.pos
+        self.background.size = self.size
 
-        layout.add_widget(Label(text=""))
+    def make_card(self, height):
+        card = BoxLayout(
+            orientation="vertical",
+            padding=dp(12),
+            size_hint_y=None,
+            height=height
+        )
 
-        layout.add_widget(logout_button)
+        with card.canvas.before:
+            Color(0.14, 0.14, 0.16, 1)
+            rectangle = RoundedRectangle(
+                pos=card.pos,
+                size=card.size,
+                radius=[dp(12)]
+            )
 
-        self.add_widget(layout)
+        card.bind(
+            pos=lambda instance, value:
+                setattr(rectangle, "pos", value),
+            size=lambda instance, value:
+                setattr(rectangle, "size", value)
+        )
+
+        return card
+
+    def make_counter(self, parent, title):
+        card = self.make_card(dp(100))
+
+        value_label = Label(
+            text="0",
+            font_size=dp(28),
+            bold=True,
+            color=(1, 1, 1, 1)
+        )
+
+        title_label = Label(
+            text=title,
+            font_size=dp(11),
+            color=(0.7, 0.7, 0.7, 1)
+        )
+
+        card.add_widget(value_label)
+        card.add_widget(title_label)
+
+        parent.add_widget(card)
+
+        return value_label
+
+    def add_section(self, title):
+        label = Label(
+            text=title,
+            font_size=dp(16),
+            bold=True,
+            color=(1, 1, 1, 1),
+            size_hint_y=None,
+            height=dp(35),
+            halign="left",
+            valign="middle"
+        )
+
+        label.bind(
+            size=lambda instance, size:
+                setattr(instance, "text_size", size)
+        )
+
+        self.main_layout.add_widget(label)
+
+    def add_action_button(
+        self, grid, text, icon_name, callback
+    ):
+        button = Button(
+            text="",
+            background_normal="",
+            background_color=(0, 0, 0, 0)
+        )
+
+        with button.canvas.before:
+            Color(0.17, 0.17, 0.19, 1)
+            background = RoundedRectangle(
+                pos=button.pos,
+                size=button.size,
+                radius=[dp(12)]
+            )
+
+        button.bind(
+            pos=lambda instance, value:
+                setattr(background, "pos", value),
+            size=lambda instance, value:
+                setattr(background, "size", value)
+        )
+
+        content = FloatLayout(
+            size_hint=(1, 1)
+        )
+
+        icon_path = (
+            Path(__file__).resolve().parent.parent
+            / "assets" / "icons"
+            / f"{icon_name}.png"
+        )
+
+        icon = Image(
+            source=str(icon_path),
+            fit_mode="contain",
+            size_hint=(None, None),
+            size=(dp(29), dp(29))
+        )
+
+        title = Label(
+            text=text,
+            font_size=dp(12),
+            bold=True,
+            color=(1, 1, 1, 1),
+            size_hint=(None, None),
+            size=(dp(140), dp(35)),
+            halign="center",
+            valign="middle"
+        )
+
+        title.text_size = title.size
+
+        content.add_widget(icon)
+        content.add_widget(title)
+
+        def update_content(*args):
+            content.pos = button.pos
+            content.size = button.size
+
+            icon.center_x = button.center_x
+            icon.center_y = button.center_y + dp(15)
+
+            title.width = max(
+                dp(40),
+                button.width - dp(8)
+            )
+
+            title.text_size = title.size
+            title.center_x = button.center_x
+            title.center_y = button.center_y - dp(22)
+
+        button.bind(
+            pos=update_content,
+            size=update_content
+        )
+
+        update_content()
+
+        button.add_widget(content)
+        button.bind(on_press=callback)
+
+        grid.add_widget(button)
 
     def on_pre_enter(self, *args):
         self.update_user()
         self.update_night()
         self.update_counters()
-
 
     def update_user(self):
         user = getattr(
@@ -118,25 +427,27 @@ class ReceptionScreen(Screen):
 
     def update_counters(self):
         reservations, people, checked = (
-            self.reservation_service.get_totals(self.manager)
+            self.reservation_service.get_totals(
+                self.manager
+            )
         )
 
-        self.counter_label.text = (
-            f"ΚΡΑΤΗΣΕΙΣ: {reservations}\n"
-            f"ΑΤΟΜΑ: {people}     "
-            f"CHECK: {checked}"
+        self.reservations_counter.text = str(
+            reservations
         )
+
+        self.people_counter.text = str(people)
+        self.checked_counter.text = str(checked)
 
     def open_reception_reservations(self, instance):
-        screen = self.manager.get_screen("reservations")
+        screen = self.manager.get_screen(
+            "reservations"
+        )
+
         screen.return_screen = "reception"
         screen.mode = "check"
 
         self.manager.current = "reservations"
-
-    def logout(self, instance):
-        self.manager.current_user = None
-        self.manager.current = "login"
 
     def select_night(self, instance):
         screen = self.manager.get_screen(
@@ -146,6 +457,10 @@ class ReceptionScreen(Screen):
         screen.return_screen = "reception"
 
         self.manager.current = "select_night"
+
+    def logout(self, instance):
+        self.manager.current_user = None
+        self.manager.current = "login"
 
     def update_night(self):
         night = getattr(
@@ -159,8 +474,6 @@ class ReceptionScreen(Screen):
                 "ΔΕΝ ΕΧΕΙ ΕΠΙΛΕΓΕΙ ΒΡΑΔΙΑ"
             )
             return
-
-        from datetime import datetime
 
         try:
             date = datetime.strptime(
