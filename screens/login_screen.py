@@ -1,6 +1,12 @@
 
 from threading import Thread
 
+from pathlib import Path
+
+from kivy.metrics import dp
+from kivy.graphics import Color, Rectangle
+from kivy.uix.image import Image
+from kivy.uix.anchorlayout import AnchorLayout
 from kivy.clock import Clock
 from kivy.uix.screenmanager import Screen
 from kivy.uix.boxlayout import BoxLayout
@@ -20,92 +26,166 @@ class LoginScreen(Screen):
         self.pin = ""
         self.is_logging_in = False
 
+        # Μαύρο φόντο
+        with self.canvas.before:
+            Color(0.035, 0.035, 0.035, 1)
+            self.background = Rectangle(
+                pos=self.pos,
+                size=self.size
+            )
+
+        self.bind(
+            pos=self._update_background,
+            size=self._update_background
+        )
+
         main_layout = BoxLayout(
             orientation="vertical",
-            padding=40,
-            spacing=15
+            padding=[dp(22), dp(15), dp(22), dp(20)],
+            spacing=dp(12)
         )
 
-        main_layout.add_widget(
-            Label(
-                text="AFTER",
-                font_size=38
-            )
+        # Λογότυπο AFTER
+        logo_path = (
+            Path(__file__).resolve().parent.parent
+            / "assets" / "after.png"
         )
 
+        logo_container = AnchorLayout(
+            size_hint_y=0.35
+        )
+
+        logo = Image(
+            source=str(logo_path),
+            fit_mode="contain",
+            size_hint=(0.85, 0.85)
+        )
+
+        logo_container.add_widget(logo)
+        main_layout.add_widget(logo_container)
+
+        # Τίτλος PIN
         main_layout.add_widget(
             Label(
                 text="ΚΩΔΙΚΟΣ ΠΡΟΣΒΑΣΗΣ",
-                font_size=18,
+                font_size=dp(17),
+                bold=True,
+                color=(1, 1, 1, 1),
                 size_hint_y=None,
-                height=40
+                height=dp(32)
             )
         )
 
+        # Ένδειξη PIN
         self.pin_label = Label(
             text="",
-            font_size=32,
+            font_size=dp(30),
+            color=(1, 1, 1, 1),
             size_hint_y=None,
-            height=60
+            height=dp(42)
         )
         main_layout.add_widget(self.pin_label)
 
+        # Αριθμητικό πληκτρολόγιο
         keypad = BoxLayout(
             orientation="vertical",
-            spacing=8
+            spacing=dp(8),
+            size_hint_y=0.55
         )
 
         rows = [
             ["1", "2", "3"],
             ["4", "5", "6"],
             ["7", "8", "9"],
-            ["C", "0", "⌫"]
+            ["C", "0", "DEL"]
         ]
 
         for row_values in rows:
-            row = BoxLayout(spacing=8)
+            row = BoxLayout(spacing=dp(8))
 
             for value in row_values:
                 button = Button(
                     text=value,
-                    font_size=24
+                    font_size=dp(25),
+                    bold=True,
+                    background_normal="",
+                    background_color=(0.16, 0.16, 0.16, 1),
+                    color=(1, 1, 1, 1)
                 )
+
+                button.key_value = value
+
+                if value == "DEL":
+                    button.text = ""
+
+                    backspace_icon = Image(
+                        source=str(
+                            Path(__file__).resolve().parent.parent
+                            / "assets" / "backspace.png"
+                        ),
+                        fit_mode="contain",
+                        size_hint=(None, None),
+                        size=(dp(32), dp(32))
+                    )
+
+                    button.add_widget(backspace_icon)
+
+                    button.bind(
+                        pos=lambda instance, pos, icon=backspace_icon:
+                            setattr(icon, "center", instance.center),
+                        size=lambda instance, size, icon=backspace_icon:
+                            setattr(icon, "center", instance.center)
+                    )
+
+                    backspace_icon.center = button.center
+
                 button.bind(on_press=self.key_pressed)
                 row.add_widget(button)
-
             keypad.add_widget(row)
 
         main_layout.add_widget(keypad)
 
+        # Κουμπί σύνδεσης
         self.login_button = Button(
             text="ΕΙΣΟΔΟΣ",
-            font_size=20,
+            font_size=dp(19),
+            bold=True,
             size_hint_y=None,
-            height=60
+            height=dp(58),
+            background_normal="",
+            background_color=(0.88, 0.88, 0.88, 1),
+            color=(0.05, 0.05, 0.05, 1)
         )
+
         self.login_button.bind(on_press=self.login)
         main_layout.add_widget(self.login_button)
 
         self.message_label = Label(
             text="",
+            font_size=dp(14),
+            color=(1, 0.35, 0.35, 1),
             size_hint_y=None,
-            height=40
+            height=dp(30)
         )
         main_layout.add_widget(self.message_label)
 
         self.add_widget(main_layout)
 
+    def _update_background(self, *args):
+        self.background.pos = self.pos
+        self.background.size = self.size
+
     def key_pressed(self, button):
         if self.is_logging_in:
             return
 
-        value = button.text
+        value = button.key_value
 
         if value == "C":
             self.pin = ""
-        elif value == "⌫":
+        elif value == "DEL":
             self.pin = self.pin[:-1]
-        elif len(self.pin) < 4:
+        elif value in "0123456789" and len(self.pin) < 4:
             self.pin += value
 
         self.update_pin_display()
