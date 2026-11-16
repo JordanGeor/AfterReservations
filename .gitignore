@@ -42,7 +42,6 @@ bin/
 .gradle/
 
 # Server-side code and legacy files
-/backend/
 /legacy/
 
 # Local development and test scripts
