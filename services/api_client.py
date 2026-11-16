@@ -11,12 +11,14 @@ class APIError(Exception):
 
 class APIClient:
     def __init__(self, base_url=None):
+
         self.base_url = (
             base_url or os.getenv(
                 "AFTER_API_URL",
-                "http://192.168.1.211:8001"
+                "https://afterreservations.onrender.com"
             )
         ).rstrip("/")
+
 
         self.session = requests.Session()
         self.token = None
@@ -81,7 +83,7 @@ class APIClient:
     def get_me(self):
         return self.request("GET", "/auth/me")
 
-    
+
     def get_users(self):
         return self.request("GET", "/users")
 

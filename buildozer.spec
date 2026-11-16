@@ -24,9 +24,6 @@ android.minapi = 26
 android.archs = arm64-v8a
 android.accept_sdk_license = True
 
-# Μόνο για δοκιμές HTTP στο τοπικό δίκτυο
-android.extra_manifest_application_arguments = android_manifest_args.xml
-
 [buildozer]
 
 log_level = 2
