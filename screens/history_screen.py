@@ -1,3 +1,4 @@
+from widgets.dark_spinner_option import DarkSpinnerOption
 from datetime import datetime
 from threading import Thread
 from kivy.clock import Clock
@@ -6,43 +7,17 @@ from services.api_client import APIError
 from kivy.uix.screenmanager import Screen
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.label import Label
-from kivy.uix.button import Button
+from widgets.hover_button import HoverButton as Button
 from kivy.uix.image import Image
 
 from kivy.uix.scrollview import ScrollView
 from kivy.uix.popup import Popup
-from kivy.uix.spinner import Spinner, SpinnerOption
+from widgets.hover_spinner import HoverSpinner as Spinner
 from kivy.graphics import Color, Rectangle, RoundedRectangle
 from kivy.metrics import dp
 
 
 from services.history_service import HistoryService
-
-
-class RoundedHistoryOption(SpinnerOption):
-    def __init__(self, **kwargs):
-        super().__init__(**kwargs)
-        self.background_normal = ""
-        self.background_down = ""
-        self.background_color = (0, 0, 0, 0)
-        self.color = (1, 1, 1, 1)
-
-        with self.canvas.before:
-            Color(0.17, 0.17, 0.19, 1)
-            self.rounded_bg = RoundedRectangle(
-                pos=self.pos,
-                size=self.size,
-                radius=[dp(12)]
-            )
-
-        self.bind(
-            pos=self._update_bg,
-            size=self._update_bg
-        )
-
-    def _update_bg(self, *args):
-        self.rounded_bg.pos = self.pos
-        self.rounded_bg.size = self.size
 
 
 class HistoryScreen(Screen):
@@ -97,19 +72,27 @@ class HistoryScreen(Screen):
         settings_icon = Image(
             source="assets/icons/settings.png",
             size_hint=(None, None),
-            size=(dp(26), dp(26)),
-            pos_hint={"center_x": 0.5, "center_y": 0.5}
+            size=(dp(30), dp(30)),
+            fit_mode="contain"
         )
 
         self.settings_button.add_widget(settings_icon)
 
         def update_settings_icon(*args):
+            icon_size = min(
+                self.settings_button.width,
+                self.settings_button.height,
+                dp(30)
+            )
+            settings_icon.size = (icon_size, icon_size)
             settings_icon.center = self.settings_button.center
 
         self.settings_button.bind(
             pos=update_settings_icon,
             size=update_settings_icon
         )
+
+        Clock.schedule_once(update_settings_icon, 0)
 
         header.add_widget(title)
         header.add_widget(
@@ -119,8 +102,12 @@ class HistoryScreen(Screen):
         self.retention_label = Label(
             text="",
             size_hint_y=None,
-            height=35,
-            font_size=14
+            height=dp(45),
+            font_size=dp(18),
+            bold=True,
+            color=(0.85, 0.88, 0.95, 1),
+            halign="center",
+            valign="middle"
         )
 
         self.scroll = ScrollView()
@@ -143,9 +130,9 @@ class HistoryScreen(Screen):
 
         back_button = Button(
             text="ΠΙΣΩ",
-            font_size=17,
+            font_size=dp(19),
             size_hint_y=None,
-            height=55,
+            height=dp(68),
             background_normal="",
             background_color=(0, 0, 0, 0),
             color=(1, 1, 1, 1),
@@ -347,9 +334,11 @@ class HistoryScreen(Screen):
                     f" • CHECK {total_checked}"
                 ),
                 size_hint_y=None,
-                height=dp(85),
-                font_size=15,
+                height=dp(105),
+                font_size=dp(18),
                 bold=True,
+                halign="center",
+                valign="middle",
                 color=(1, 1, 1, 1),
                 background_normal="",
                 background_color=(0, 0, 0, 0)
@@ -453,7 +442,7 @@ class HistoryScreen(Screen):
             background_color=(0.17, 0.17, 0.19, 1),
             color=(1, 1, 1, 1),
             bold=True,
-            option_cls=RoundedHistoryOption
+            option_cls=DarkSpinnerOption
         )
 
         retention_spinner.background_color = (0, 0, 0, 0)

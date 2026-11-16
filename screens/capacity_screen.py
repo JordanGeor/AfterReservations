@@ -1,3 +1,4 @@
+from widgets.dark_spinner_option import DarkSpinnerOption
 from threading import Thread
 from kivy.clock import Clock
 from services.api_client import APIError
@@ -5,42 +6,15 @@ from services.api_client import APIError
 from kivy.uix.screenmanager import Screen
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.label import Label
-from kivy.uix.button import Button
+from widgets.hover_button import HoverButton as Button
 from kivy.uix.textinput import TextInput
-from kivy.uix.spinner import Spinner, SpinnerOption
+from widgets.hover_spinner import HoverSpinner as Spinner
 from kivy.uix.scrollview import ScrollView
 from kivy.graphics import Color, Rectangle, RoundedRectangle
-from kivy.metrics import dp
+from kivy.metrics import dp, sp
+from kivy.utils import platform
 
 from services.capacity_service import CapacityService
-
-
-class RoundedSpinnerOption(SpinnerOption):
-
-    def __init__(self, **kwargs):
-        super().__init__(**kwargs)
-
-        self.background_normal = ""
-        self.background_down = ""
-        self.background_color = (0, 0, 0, 0)
-        self.color = (1, 1, 1, 1)
-
-        with self.canvas.before:
-            Color(0.17, 0.17, 0.19, 1)
-            self.rounded_bg = RoundedRectangle(
-                pos=self.pos,
-                size=self.size,
-                radius=[dp(12)]
-            )
-
-        self.bind(
-            pos=self._update_rounded_bg,
-            size=self._update_rounded_bg
-        )
-
-    def _update_rounded_bg(self, *args):
-        self.rounded_bg.pos = self.pos
-        self.rounded_bg.size = self.size
 
 
 class CapacityScreen(Screen):
@@ -85,14 +59,6 @@ class CapacityScreen(Screen):
             height=60
         )
 
-        subtitle = Label(
-            text="ΓΕΝΙΚΕΣ ΡΥΘΜΙΣΕΙΣ ΜΑΓΑΖΙΟΥ",
-            font_size=15,
-            color=(0.62, 0.70, 0.82, 1),
-            size_hint_y=None,
-            height=40
-        )
-
         total_label = Label(
             color=(0.9, 0.94, 1, 1),
             text="ΣΥΝΟΛΙΚΗ ΧΩΡΗΤΙΚΟΤΗΤΑ",
@@ -104,19 +70,20 @@ class CapacityScreen(Screen):
             multiline=False,
             input_filter="int",
             size_hint_y=None,
-            height=50,
+            height=dp(60),
             background_normal="",
             background_active="",
             background_color=(0.12, 0.16, 0.23, 1),
             foreground_color=(1, 1, 1, 1),
             cursor_color=(0.3, 0.65, 1, 1),
-            padding=[14, 12]
+            padding=[dp(14), dp(10), dp(14), dp(10)],
+            font_size=dp(18)
         )
 
         total_help = Label(
             color=(0.62, 0.70, 0.82, 1),
             text="0 = ΧΩΡΙΣ ΣΥΝΟΛΙΚΟ ΟΡΙΟ",
-            font_size=13,
+            font_size=sp(16),
             size_hint_y=None,
             height=25
         )
@@ -131,6 +98,7 @@ class CapacityScreen(Screen):
         self.warning_input = TextInput(
             multiline=False,
             input_filter="int",
+            input_type="number",
             size_hint_y=None,
             height=50,
             background_normal="",
@@ -144,7 +112,7 @@ class CapacityScreen(Screen):
         warning_help = Label(
             color=(0.62, 0.70, 0.82, 1),
             text="Π.Χ. 90 = ΠΡΟΕΙΔΟΠΟΙΗΣΗ ΣΤΟ 90%",
-            font_size=13,
+            font_size=sp(16),
             size_hint_y=None,
             height=25
         )
@@ -166,7 +134,7 @@ class CapacityScreen(Screen):
             background_color=(0, 0, 0, 0),
             color=(1, 1, 1, 1),
             bold=True,
-            option_cls=RoundedSpinnerOption
+            option_cls=DarkSpinnerOption
         )
 
         with self.hard_limit_spinner.canvas.before:
@@ -190,7 +158,7 @@ class CapacityScreen(Screen):
                 "ΝΑΙ = ΔΕΝ ΕΠΙΤΡΕΠΕΤΑΙ ΚΡΑΤΗΣΗ "
                 "ΠΑΝΩ ΑΠΟ ΤΟ ΟΡΙΟ"
             ),
-            font_size=12,
+            font_size=sp(16),
             size_hint_y=None,
             height=30
         )
@@ -206,9 +174,9 @@ class CapacityScreen(Screen):
         self.save_button = Button(
             text="ΑΠΟΘΗΚΕΥΣΗ",
             size_hint_y=None,
-            height=55,
+            height=dp(68),
             bold=True,
-            font_size=17,
+            font_size=dp(19),
             background_normal="",
             background_color=(0, 0, 0, 0),
             color=(1, 1, 1, 1)
@@ -221,9 +189,9 @@ class CapacityScreen(Screen):
         back_button = Button(
             text="ΠΙΣΩ",
             size_hint_y=None,
-            height=55,
+            height=dp(68),
             bold=True,
-            font_size=16,
+            font_size=dp(19),
             background_normal="",
             background_color=(0, 0, 0, 0),
             color=(1, 1, 1, 1)
@@ -253,68 +221,63 @@ class CapacityScreen(Screen):
 
 
         for field in (self.total_input, self.warning_input):
-            field.input_type = "text"
+            field.input_type = "number" if platform == "android" else "text"
             field.input_filter = "int"
+            field.multiline = False
             field.readonly = False
             field.disabled = False
             field.background_normal = ""
             field.background_active = ""
-            field.background_color = (0.17, 0.17, 0.19, 1)
+            field.background_color = (0, 0, 0, 0)
             field.foreground_color = (1, 1, 1, 1)
+            field.disabled_foreground_color = (1, 1, 1, 1)
             field.cursor_color = (1, 1, 1, 1)
             field.selection_color = (0.4, 0.4, 0.4, 0.5)
             field.font_size = dp(18)
-            field.padding = [dp(14), dp(6), dp(14), dp(6)]
-            field.valign = "center"
+            field.padding = [dp(14), dp(12), dp(14), dp(10)]
 
-        self.total_input.bind(
-            focus=lambda field, focused:
-                print(
-                    "CAPACITY DEBUG TOTAL:",
-                    "focus=", focused,
-                    "disabled=", field.disabled,
-                    "readonly=", field.readonly,
-                    "input_type=", field.input_type
+        def make_input_container(field):
+            container = BoxLayout(
+                size_hint_y=None,
+                height=dp(60),
+                padding=[dp(2), 0, dp(2), 0]
+            )
+
+            with container.canvas.before:
+                Color(0.17, 0.17, 0.19, 1)
+                rounded_bg = RoundedRectangle(
+                    pos=container.pos,
+                    size=container.size,
+                    radius=[dp(12)]
                 )
-        )
 
-        self.warning_input.bind(
-            focus=lambda field, focused:
-                print(
-                    "CAPACITY DEBUG WARNING:",
-                    "focus=", focused,
-                    "disabled=", field.disabled,
-                    "readonly=", field.readonly,
-                    "input_type=", field.input_type
-                )
-        )
+            container.bind(
+                pos=lambda instance, value:
+                    setattr(rounded_bg, "pos", value),
+                size=lambda instance, value:
+                    setattr(rounded_bg, "size", value)
+            )
 
-        self.total_input.bind(
-            text=lambda field, value:
-                print("CAPACITY TEXT TOTAL:", repr(value))
-        )
+            field.size_hint_y = 1
+            container.add_widget(field)
 
-        self.warning_input.bind(
-            text=lambda field, value:
-                print("CAPACITY TEXT WARNING:", repr(value))
-        )
+            return container
 
         main_layout.add_widget(title)
-        main_layout.add_widget(subtitle)
 
-        total_card = self.make_card(dp(150))
+        total_card = self.make_card(dp(190))
         total_card.add_widget(total_label)
-        total_card.add_widget(self.total_input)
+        total_card.add_widget(make_input_container(self.total_input))
         total_card.add_widget(total_help)
         main_layout.add_widget(total_card)
 
-        warning_card = self.make_card(dp(150))
+        warning_card = self.make_card(dp(190))
         warning_card.add_widget(warning_label)
-        warning_card.add_widget(self.warning_input)
+        warning_card.add_widget(make_input_container(self.warning_input))
         warning_card.add_widget(warning_help)
         main_layout.add_widget(warning_card)
 
-        hard_limit_card = self.make_card(dp(160))
+        hard_limit_card = self.make_card(dp(190))
         hard_limit_card.add_widget(hard_limit_label)
         hard_limit_card.add_widget(self.hard_limit_spinner)
         hard_limit_card.add_widget(hard_limit_help)

@@ -1,3 +1,4 @@
+from widgets.dark_spinner_option import DarkSpinnerOption
 from kivy.graphics import Color, Rectangle, RoundedRectangle
 from kivy.metrics import dp
 from kivy.uix.scrollview import ScrollView
@@ -5,8 +6,8 @@ from kivy.uix.screenmanager import Screen
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.label import Label
 from kivy.uix.textinput import TextInput
-from kivy.uix.button import Button
-from kivy.uix.spinner import Spinner, SpinnerOption
+from widgets.hover_button import HoverButton as Button
+from widgets.hover_spinner import HoverSpinner as Spinner
 from kivy.uix.popup import Popup
 from threading import Thread
 from kivy.clock import Clock
@@ -31,15 +32,6 @@ def rounded_surface(widget):
         size=lambda w, v: setattr(bg, "size", v)
     )
 
-
-class RoundedSpinnerOption(SpinnerOption):
-    def __init__(self, **kwargs):
-        super().__init__(**kwargs)
-        self.background_normal = ""
-        self.background_down = ""
-        self.background_color = (0, 0, 0, 0)
-        self.color = (1, 1, 1, 1)
-        rounded_surface(self)
 
 class AddReservationScreen(Screen):
 
@@ -96,7 +88,7 @@ class AddReservationScreen(Screen):
         )
         self.position_spinner = Spinner(
             text="ΕΠΙΛΕΞΕ ΠΟΣΤΟ", values=(),
-            option_cls=RoundedSpinnerOption,
+            option_cls=DarkSpinnerOption,
             font_size=dp(16), color=(1, 1, 1, 1),
             size_hint_y=None, height=dp(52),
             background_normal="", background_down="",

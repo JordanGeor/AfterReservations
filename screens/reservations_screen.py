@@ -4,7 +4,7 @@ from kivy.metrics import dp
 from kivy.uix.screenmanager import Screen
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.label import Label
-from kivy.uix.button import Button
+from widgets.hover_button import HoverButton as Button
 from kivy.uix.scrollview import ScrollView
 from kivy.uix.popup import Popup
 from kivy.clock import Clock
@@ -463,6 +463,7 @@ class ReservationsScreen(Screen):
 
             self.manager.current = "check"
 
+
     def show_cancel_confirmation(self, reservation_id):
 
         reservation = self.reservation_service.get_reservation(
@@ -473,10 +474,27 @@ class ReservationsScreen(Screen):
         if reservation is None:
             return
 
+        from kivy.graphics import Color, RoundedRectangle
+
         layout = BoxLayout(
             orientation="vertical",
-            padding=20,
-            spacing=15
+            padding=dp(20),
+            spacing=dp(18)
+        )
+
+        with layout.canvas.before:
+            Color(0.10, 0.10, 0.12, 1)
+            background = RoundedRectangle(
+                pos=layout.pos,
+                size=layout.size,
+                radius=[dp(16)]
+            )
+
+        layout.bind(
+            pos=lambda instance, value:
+                setattr(background, "pos", value),
+            size=lambda instance, value:
+                setattr(background, "size", value)
         )
 
         message = Label(
@@ -485,17 +503,76 @@ class ReservationsScreen(Screen):
                 f"{reservation.name}\n"
                 f"{reservation.position} • "
                 f"{reservation.people} ΑΤΟΜΑ"
-            )
+            ),
+            font_size=dp(16),
+            bold=True,
+            color=(1, 1, 1, 1),
+            halign="center",
+            valign="middle"
+        )
+
+        message.bind(
+            size=lambda instance, value:
+                setattr(instance, "text_size", value)
         )
 
         buttons_layout = BoxLayout(
-            spacing=10,
+            spacing=dp(12),
             size_hint_y=None,
-            height=60
+            height=dp(54)
         )
 
-        no_button = Button(text="ΟΧΙ")
-        yes_button = Button(text="ΝΑΙ")
+        def make_button(text, fill):
+
+            button = Button(
+                text=text,
+                font_size=dp(14),
+                bold=True,
+                color=(1, 1, 1, 1),
+                background_normal="",
+                background_down="",
+                background_color=(0, 0, 0, 0)
+            )
+
+            with button.canvas.before:
+                fill_color = Color(*fill)
+                shape = RoundedRectangle(
+                    pos=button.pos,
+                    size=button.size,
+                    radius=[dp(12)]
+                )
+
+            button.bind(
+                pos=lambda instance, value:
+                    setattr(shape, "pos", value),
+                size=lambda instance, value:
+                    setattr(shape, "size", value)
+            )
+
+            def update_state(instance, state):
+                if state == "down":
+                    fill_color.rgba = (
+                        fill[0] * 0.65,
+                        fill[1] * 0.65,
+                        fill[2] * 0.65,
+                        fill[3]
+                    )
+                else:
+                    fill_color.rgba = fill
+
+            button.bind(state=update_state)
+
+            return button
+
+        no_button = make_button(
+            "ΟΧΙ",
+            (0.25, 0.25, 0.28, 1)
+        )
+
+        yes_button = make_button(
+            "ΝΑΙ",
+            (0.55, 0.16, 0.18, 1)
+        )
 
         buttons_layout.add_widget(no_button)
         buttons_layout.add_widget(yes_button)
@@ -504,10 +581,14 @@ class ReservationsScreen(Screen):
         layout.add_widget(buttons_layout)
 
         popup = Popup(
-            title="ΕΠΙΒΕΒΑΙΩΣΗ",
+            title="",
+            separator_height=0,
             content=layout,
-            size_hint=(0.85, 0.45),
-            auto_dismiss=False
+            size_hint=(0.88, None),
+            height=dp(260),
+            auto_dismiss=False,
+            background="",
+            background_color=(0, 0, 0, 0)
         )
 
         no_button.bind(
@@ -523,7 +604,6 @@ class ReservationsScreen(Screen):
         )
 
         popup.open()
-
 
     
     def confirm_cancel(self, reservation_id, popup):

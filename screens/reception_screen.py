@@ -11,7 +11,7 @@ from kivy.uix.scrollview import ScrollView
 from kivy.uix.floatlayout import FloatLayout
 from kivy.uix.anchorlayout import AnchorLayout
 from kivy.uix.label import Label
-from kivy.uix.button import Button
+from widgets.hover_button import HoverButton as Button
 from kivy.uix.image import Image
 
 from services.reservation_service import ReservationService

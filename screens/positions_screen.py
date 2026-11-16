@@ -3,7 +3,7 @@ from kivy.graphics import Color, Rectangle, RoundedRectangle
 from kivy.uix.screenmanager import Screen
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.label import Label
-from kivy.uix.button import Button
+from widgets.hover_button import HoverButton as Button
 from kivy.uix.scrollview import ScrollView
 from kivy.uix.popup import Popup
 
@@ -337,9 +337,18 @@ class PositionsScreen(Screen):
             self.show_message("ΑΠΑΙΤΕΙΤΑΙ ΣΥΝΔΕΣΗ")
             return
 
-        self.show_message(
-            "Η ΔΙΑΓΡΑΦΗ ΠΟΣΤΩΝ ΕΙΝΑΙ ΠΡΟΣΩΡΙΝΑ ΑΠΕΝΕΡΓΟΠΟΙΗΜΕΝΗ"
-        )
+        try:
+            api.delete_position(position_id)
+
+            PositionService.load_positions_from_api(api)
+            self.refresh_positions()
+
+            self.show_message("ΤΟ ΠΟΣΤΟ ΔΙΑΓΡΑΦΗΚΕ")
+
+        except Exception as error:
+            self.show_message(
+                f"ΑΠΟΤΥΧΙΑ ΔΙΑΓΡΑΦΗΣ ΠΟΣΤΟΥ:\n{error}"
+            )
 
     def show_message(self, message):
 

@@ -3,8 +3,8 @@ from kivy.graphics import Color, Rectangle, RoundedRectangle
 from kivy.uix.screenmanager import Screen
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.label import Label
-from kivy.uix.button import Button
-from kivy.uix.spinner import Spinner
+from widgets.hover_button import HoverButton as Button
+from widgets.hover_spinner import HoverSpinner as Spinner
 from widgets.dark_spinner_option import DarkSpinnerOption
 from kivy.uix.textinput import TextInput
 

@@ -14,7 +14,7 @@ from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.gridlayout import GridLayout
 from kivy.uix.scrollview import ScrollView
 from kivy.uix.label import Label
-from kivy.uix.button import Button
+from widgets.hover_button import HoverButton as Button
 
 from services.reservation_service import ReservationService
 
@@ -382,12 +382,20 @@ class AdminScreen(Screen):
         )
 
         with button.canvas.before:
-            Color(0.17, 0.17, 0.19, 1)
+            background_color = Color(0.17, 0.17, 0.19, 1)
             background = RoundedRectangle(
                 pos=button.pos,
                 size=button.size,
                 radius=[dp(12)]
             )
+
+        def update_button_state(instance, state):
+            if state == "down":
+                background_color.rgba = (0.10, 0.10, 0.12, 1)
+            else:
+                background_color.rgba = (0.17, 0.17, 0.19, 1)
+
+        button.bind(state=update_button_state)
 
         button.bind(
             pos=lambda instance, value:

@@ -11,7 +11,7 @@ from kivy.clock import Clock
 from kivy.uix.screenmanager import Screen
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.label import Label
-from kivy.uix.button import Button
+from widgets.hover_button import HoverButton as Button
 
 from services.api_client import APIClient, APIError
 from services.night_service import NightService
@@ -188,12 +188,25 @@ class LoginScreen(Screen):
         button.background_color = (0, 0, 0, 0)
 
         with button.canvas.before:
-            Color(*fill)
+            fill_color = Color(*fill)
             shape = RoundedRectangle(
                 pos=button.pos,
                 size=button.size,
                 radius=[dp(12)]
             )
+
+        def update_button_state(instance, state):
+            if state == "down":
+                fill_color.rgba = (
+                    fill[0] * 0.65,
+                    fill[1] * 0.65,
+                    fill[2] * 0.65,
+                    fill[3]
+                )
+            else:
+                fill_color.rgba = fill
+
+        button.bind(state=update_button_state)
 
         button.bind(
             pos=lambda widget, value: setattr(

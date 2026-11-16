@@ -6,7 +6,7 @@ from kivy.graphics import Color, RoundedRectangle
 from kivy.uix.popup import Popup
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.gridlayout import GridLayout
-from kivy.uix.button import Button
+from widgets.hover_button import HoverButton as Button
 from kivy.uix.label import Label
 
 
